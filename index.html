@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Villa Medio Camino 🎄</title>
+<meta name="description" content="Un pueblito nevado a medio camino entre España y Bolivia">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fff8ec;--red:#e2474b;--gold:#ffcf5c;--pink:#ff9fb6;--green:#2f8f6b;--ink:#3a2a2a;--panel:rgba(18,29,66,.86)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0e1a3a;font-family:'Fredoka',system-ui,sans-serif;color:var(--cream);user-select:none;-webkit-user-select:none;touch-action:none}
+#app canvas{display:block;outline:none}
+.hidden{opacity:0!important;pointer-events:none!important}
+
+/* aurora */
+.aurora{position:fixed;left:-10%;right:-10%;top:-10vh;height:42vh;pointer-events:none;z-index:1;filter:blur(38px);opacity:.42;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 40% 60% at 25% 40%,#3cf0b0,transparent 70%),radial-gradient(ellipse 35% 55% at 70% 30%,#8f6cff,transparent 70%),radial-gradient(ellipse 30% 40% at 50% 60%,#38c9ff,transparent 70%);
+  animation:aur 14s ease-in-out infinite alternate}
+@keyframes aur{to{transform:translateX(6%) scaleY(1.2);opacity:.28}}
+
+/* etiquetas sobre el mapa */
+#labels{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden;transition:opacity .3s}
+.label{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;background:var(--panel);border:1px solid rgba(255,255,255,.18);
+  padding:5px 11px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);will-change:transform}
+.label::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;background:#141f47;transform:translateX(-50%) rotate(45deg);border-right:1px solid rgba(255,255,255,.18);border-bottom:1px solid rgba(255,255,255,.18)}
+.label .st{margin-left:4px}
+.label.glow{animation:lglow 1.6s ease-in-out infinite}
+@keyframes lglow{50%{box-shadow:0 0 0 4px rgba(255,207,92,.35),0 4px 14px rgba(0,0,0,.35)}}
+
+/* barras */
+.top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;
+  padding:max(12px,env(safe-area-inset-top)) 12px 0;pointer-events:none}
+.brand{white-space:nowrap;font-family:'Caveat',cursive;font-size:32px;color:var(--gold);text-shadow:0 0 18px rgba(255,207,92,.55),0 2px 4px rgba(0,0,0,.5);line-height:.95}
+.brand small{display:block;font-family:'Fredoka';font-size:11px;color:var(--cream);opacity:.8;letter-spacing:.06em;margin-top:3px;text-shadow:0 1px 3px #000}
+.chips{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.chip{background:var(--panel);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:5px 11px;font-size:12.5px;pointer-events:auto;white-space:nowrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f0a640;margin-right:5px;vertical-align:1px}
+.dot.on{background:#5fe0a8;box-shadow:0 0 8px #5fe0a8}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:9px;padding:0 10px max(16px,env(safe-area-inset-bottom));pointer-events:none}
+.bbtn{pointer-events:auto;font-family:inherit;border:none;cursor:pointer;background:var(--cream);color:var(--ink);border-radius:18px;padding:8px 10px 7px;
+  font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:70px;box-shadow:0 5px 0 #c9b79a,0 10px 24px rgba(0,0,0,.35);transition:transform .1s,box-shadow .1s}
+.bbtn .e{font-size:22px;line-height:1.1}
+.bbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #c9b79a}
+.bbtn.locked{filter:grayscale(.7);opacity:.75}
+.drag{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;font-size:12.5px;opacity:.75;
+  background:var(--panel);padding:5px 12px;border-radius:999px;pointer-events:none;transition:opacity 1s;white-space:nowrap}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;z-index:20;background:rgba(5,10,30,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px;transition:opacity .25s}
+.modal{background:var(--cream);color:var(--ink);border-radius:22px;max-width:420px;width:100%;padding:24px 22px 20px;box-shadow:0 30px 80px rgba(0,0,0,.5);position:relative;max-height:88vh;overflow:auto;animation:mpop .38s cubic-bezier(.2,1.4,.4,1);touch-action:pan-y}
+@keyframes mpop{from{transform:scale(.85);opacity:0}}
+.modal h2{font-family:'Caveat',cursive;font-size:34px;color:var(--red);line-height:1.05;margin:0 24px 8px 0}
+.modal p{line-height:1.45;margin-bottom:10px;font-size:15.5px}
+.modal ul{margin:0 0 12px 4px;line-height:1.5;list-style:none}
+.modal li{margin-bottom:6px;padding-left:28px;position:relative}
+.modal li span{position:absolute;left:0}
+.modal .big{font-size:56px;text-align:center;display:block;margin:2px 0 6px;line-height:1.1}
+.mbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.btn{font-family:inherit;font-size:16px;font-weight:600;border:none;border-radius:999px;padding:11px 22px;background:var(--red);color:#fff;cursor:pointer;box-shadow:0 4px 0 #a92d31}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a92d31}
+.btn.ghost{background:#eadcc3;color:var(--ink);box-shadow:0 4px 0 #cbb999}
+.btn.green{background:var(--green);box-shadow:0 4px 0 #1f6449}
+.close{position:absolute;top:10px;right:12px;border:none;background:none;font-size:22px;cursor:pointer;color:#a08b75;padding:4px 8px}
+.swatches{display:flex;gap:10px;justify-content:center;margin:8px 0 14px;flex-wrap:wrap}
+.sw{width:40px;height:40px;border-radius:12px;cursor:pointer;border:3px solid transparent;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);transition:transform .15s;position:relative}
+.sw.round{border-radius:50%}
+.sw.sel{border-color:var(--ink);transform:scale(1.12)}
+.sw i{position:absolute;left:50%;top:0;bottom:0;width:7px;transform:translateX(-50%);opacity:.9}
+textarea{width:100%;font-family:'Caveat',cursive;font-size:23px;border:2px dashed #d9c7a8;border-radius:14px;padding:10px 12px;background:#fffdf7;color:var(--ink);
+  resize:none;min-height:120px;outline:none;user-select:text;-webkit-user-select:text;line-height:1.2}
+.count{font-size:12px;text-align:right;opacity:.55;margin-top:2px}
+.giftmsg{font-family:'Caveat',cursive;font-size:27px;line-height:1.22;background:#fffdf7;border-radius:14px;padding:14px 16px;border:2px dashed #e7b9b9;margin:8px 0;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
+.meta{font-size:13px;opacity:.65}
+.stars{font-size:26px;text-align:center;letter-spacing:4px;margin:6px 0}
+.mini{font-size:13px;opacity:.7;text-align:center}
+
+.toast{position:fixed;left:50%;top:calc(88px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;background:var(--cream);color:var(--ink);padding:10px 18px;border-radius:18px;
+  font-weight:600;font-size:14.5px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:tin .35s cubic-bezier(.2,1.4,.4,1),tout .4s ease 3.2s forwards;max-width:88vw;text-align:center;pointer-events:none}
+@keyframes tin{from{transform:translate(-50%,-20px);opacity:0}}
+@keyframes tout{to{transform:translate(-50%,-14px);opacity:0}}
+.confetti{position:fixed;top:-20px;z-index:40;width:9px;height:14px;pointer-events:none;border-radius:2px;animation:cfall linear forwards}
+@keyframes cfall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+
+/* juegos */
+.overlay{position:fixed;inset:0;z-index:15;background:radial-gradient(ellipse at 50% 120%,#3a4f8f,#1d2f63 45%,#0d1b3d);display:flex;flex-direction:column;transition:opacity .35s}
+.gtop{display:flex;align-items:center;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 14px 6px;gap:10px;position:relative;z-index:3}
+.gtitle{font-family:'Caveat',cursive;font-size:29px;color:var(--gold);line-height:1;text-align:center;flex:1}
+.ghud{background:rgba(255,255,255,.12);border-radius:999px;padding:6px 13px;font-weight:600;white-space:nowrap;min-width:70px;text-align:center}
+.x{border:none;background:rgba(255,255,255,.12);color:var(--cream);font-size:18px;width:38px;height:38px;border-radius:50%;cursor:pointer;flex:none}
+#gameArea{position:relative;flex:1;overflow:hidden}
+.ghint{text-align:center;opacity:.85;padding:2px 22px 0;font-size:15px;line-height:1.35}
+.faller{position:absolute;left:0;top:0;font-size:48px;cursor:pointer;line-height:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35));touch-action:none;padding:6px}
+.gpop{position:absolute;font-family:'Caveat',cursive;font-size:30px;font-weight:700;color:var(--pink);pointer-events:none;animation:gp .9s ease-out forwards;transform:translateX(-50%);white-space:nowrap;text-shadow:0 2px 4px rgba(0,0,0,.4)}
+.gpop.bad{color:#9fd8ff}
+@keyframes gp{to{opacity:0;transform:translate(-50%,-64px) scale(1.25)}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:420px;margin:16px auto;padding:0 16px}
+.card{aspect-ratio:3/4;perspective:600px;cursor:pointer}
+.card .in{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.card.flip .in{transform:rotateY(180deg)}
+.card .f{position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-size:clamp(28px,9vw,44px)}
+.card .front{background:linear-gradient(135deg,#e2474b,#b83236);box-shadow:inset 0 0 0 3px rgba(255,255,255,.25);font-size:clamp(20px,6vw,28px)}
+.card .back{background:var(--cream);transform:rotateY(180deg)}
+.card.ok .back{background:#d9f5e7;box-shadow:0 0 0 3px #5fe0a8}
+.lake{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:360px;margin:20px auto;padding:0 20px}
+.hole{aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at 50% 58%,#08203f 38%,#2a5b8f 62%,#cfe7fb 66%,#f2f9ff 100%);position:relative;overflow:hidden;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.crit{position:absolute;left:50%;bottom:-75%;transform:translateX(-50%);font-size:clamp(40px,13vw,58px);transition:bottom .16s ease-out;pointer-events:none;line-height:1}
+.hole.up .crit{bottom:14%}
+.tbar{height:9px;border-radius:9px;background:rgba(255,255,255,.15);max-width:320px;margin:10px auto 0;overflow:hidden;width:calc(100% - 40px)}
+.tbar i{display:block;height:100%;background:linear-gradient(90deg,#5fe0a8,#ffcf5c);width:100%;transition:width .1s linear}
+.retry{text-align:center;margin-top:24px}
+.retry p{margin-bottom:12px;font-size:17px}
+
+/* carta */
+#letterOverlay{z-index:16;overflow-y:auto;display:block;padding:max(54px,calc(env(safe-area-inset-top) + 44px)) 18px 60px;touch-action:pan-y}
+#letterOverlay .x{position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:5}
+.letter{background:var(--cream);color:var(--ink);max-width:580px;margin:0 auto;border-radius:14px;padding:34px 26px 28px;text-align:left;box-shadow:0 20px 60px rgba(0,0,0,.45);position:relative;
+  background-image:repeating-linear-gradient(transparent,transparent 33px,#f0e2cf 34px);transform-origin:top center;animation:unfold 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes unfold{from{opacity:0;transform:perspective(900px) rotateX(-70deg) translateY(-30px)}}
+.letter::before{content:"🐾";position:absolute;top:-18px;left:22px;font-size:34px;transform:rotate(18deg)}
+.letter .stamp{position:absolute;top:18px;right:20px;width:62px;height:74px;border:3px dotted #c9a97a;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;transform:rotate(6deg);background:#fff3df}
+.letter .stamp small{font-size:9px;letter-spacing:.06em;color:#9b7a4e;margin-top:2px;text-align:center;line-height:1.1}
+.letter h2{font-family:'Caveat',cursive;font-size:2.6rem;color:var(--red);margin-bottom:8px;padding-right:74px;line-height:1.05}
+.letter p{font-family:'Caveat',cursive;font-size:1.55rem;line-height:34px;margin-bottom:12px;opacity:0;transform:translateY(8px);transition:opacity .7s,transform .7s}
+.letter p.show{opacity:1;transform:none}
+.sign{text-align:right;color:var(--green);font-weight:700}
+.vales{max-width:580px;margin:30px auto 0;opacity:0;transition:opacity 1s}
+.vales.show{opacity:1}
+.vales h3{font-family:'Caveat',cursive;font-size:2.3rem;color:var(--gold);margin-bottom:2px}
+.vales .note{opacity:.85;margin-bottom:16px;font-size:.98rem;line-height:1.4}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.vale{background:#fff;color:var(--ink);border-radius:12px;padding:16px 16px 14px;text-align:left;position:relative;cursor:pointer;border:2px dashed var(--red);transition:transform .2s;overflow:hidden}
+.vale:active{transform:scale(.97)}
+.vale .e{font-size:30px}
+.vale b{display:block;font-size:.78rem;letter-spacing:.12em;color:var(--red);margin:4px 0 2px}
+.vale span{font-size:1.04rem;line-height:1.3}
+.vale .used{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(47,143,107,.94);color:#fff;font-weight:600;text-align:center;padding:10px;gap:3px}
+.vale.isused .used{display:flex}
+.vale .used small{font-weight:400;opacity:.85;font-size:.85rem}
+.end{max-width:580px;margin:34px auto 0;font-family:'Caveat',cursive;font-size:2rem;color:var(--pink);opacity:0;transition:opacity 1s;text-align:center}
+.end.show{opacity:1}
+
+#loading{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 120%,#3a4f8f,#1d2f63 45%,#0d1b3d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .9s;text-align:center;padding:20px}
+#loading .flake{font-size:54px;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loading p{font-family:'Caveat',cursive;font-size:28px;color:var(--gold)}
+@media (max-width:480px){.brand{font-size:25px}.brand small{font-size:10px}.chip{font-size:11.5px;padding:4px 9px}}
+@media (max-width:380px){.bbtn{min-width:62px;font-size:12px;padding:7px 8px}.brand{font-size:22px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+
+<div id="loading"><div class="flake">❄️</div><p>Preparando la nieve…</p></div>
+<div id="app"></div>
+<div class="aurora"></div>
+<div id="labels"></div>
+
+<div class="top">
+  <div class="brand">Villa Medio Camino<small>🇪🇸 a mitad de camino 🇧🇴</small></div>
+  <div class="chips">
+    <div class="chip" id="clockChip">…</div>
+    <div class="chip" id="starChip">⭐ 0/3</div>
+    <div class="chip" id="syncChip"><span class="dot"></span>…</div>
+  </div>
+</div>
+
+<div class="drag" id="dragHint">👆 Arrastra para girar · pellizca para acercar</div>
+
+<div class="bottom">
+  <button class="bbtn" id="bGift"><span class="e">🎁</span>Regalo</button>
+  <button class="bbtn" id="bOrn"><span class="e">🔴</span>Adorno</button>
+  <button class="bbtn locked" id="bLetter"><span class="e">💌</span>Carta</button>
+  <button class="bbtn" id="bHelp"><span class="e">❓</span>Ayuda</button>
+</div>
+
+<div class="modal-bg hidden" id="modalBg"><div class="modal" id="modalCard"></div></div>
+
+<div class="overlay hidden" id="gameOverlay">
+  <div class="gtop"><button class="x" id="gameClose">✕</button><div class="gtitle" id="gameTitle"></div><div class="ghud" id="gameHud"></div></div>
+  <div id="gameArea"></div>
+</div>
+
+<div class="overlay hidden" id="letterOverlay">
+  <button class="x" id="letterClose">✕</button>
+  <div id="letterWrap"></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* =============== COSAS QUE PUEDES CAMBIAR =============== */
+const NOMBRE_EL = "Zet";          // tu nombre como te conoce ella
+const NOMBRE_ELLA = "Victoria";
+const ESTRELLAS_PARA_CARTA = 3;
+// Pega aquí la configuración de Firebase (ver la guía). Mientras sea null,
+// todo se guarda solo en el dispositivo de cada uno.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBK4LUe4azpe8fEg3_ZgZUU-3TiBq0FCRo",
+  authDomain: "villa-medio-camino.firebaseapp.com",
+  databaseURL: "https://villa-medio-camino-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "villa-medio-camino",
+  storageBucket: "villa-medio-camino.firebasestorage.app",
+  messagingSenderId: "384929950473",
+  appId: "1:384929950473:web:64cc5c6fd9ccdda33f01d8"
+};
+/* ======================================================== */
+
+const $ = s => document.querySelector(s);
+const NAME = { ella: NOMBRE_ELLA, el: NOMBRE_EL };
+const ls = { get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} } };
+const params = new URLSearchParams(location.search);
+if (params.get('soy')) { const s = params.get('soy').toLowerCase(); ls.set('villa_yo', (s === 'el' || s === NOMBRE_EL.toLowerCase()) ? 'el' : 'ella'); }
+const me = ls.get('villa_yo') || 'ella';
+const other = me === 'ella' ? 'el' : 'ella';
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmtDate = ts => new Date(ts).toLocaleDateString('es-ES', { day:'numeric', month:'short' }) + ' · ' + new Date(ts).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+/* ================= GUARDADO ================= */
+function loadScript(src){ return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
+const Store = {
+  data:{}, cbs:[], mode:'local', online:false,
+  async init(){
+    if (FIREBASE_CONFIG) {
+      try {
+        await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+        await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js');
+        firebase.initializeApp(FIREBASE_CONFIG);
+        const db = firebase.database();
+        this.ref = db.ref('villa'); this.mode = 'firebase';
+        db.ref('.info/connected').on('value', s => { this.online = !!s.val(); updateSync(); });
+        await new Promise(res => { let first = true; this.ref.on('value', s => { this.data = s.val() || {}; this.emit(); if (first) { first = false; res(); } }, err => { console.warn(err); res(); }); });
+        updateSync(); return;
+      } catch (e) { console.warn('Firebase no disponible, guardando en local', e); this.mode = 'local'; }
+    }
+    try { this.data = JSON.parse(ls.get('villa') || '{}'); } catch(e) { this.data = {}; }
+    addEventListener('storage', e => { if (e.key === 'villa') { try { this.data = JSON.parse(e.newValue || '{}'); } catch(_){} this.emit(); } });
+    updateSync(); this.emit();
+  },
+  on(cb){ this.cbs.push(cb); },
+  emit(){ this.cbs.forEach(cb => cb(this.data)); },
+  set(path, val){
+    if (this.mode === 'firebase') { return this.ref.child(path).set(val); }
+    const keys = path.split('/'); let o = this.data;
+    keys.slice(0, -1).forEach(k => { if (typeof o[k] !== 'object' || !o[k]) o[k] = {}; o = o[k]; });
+    if (val === null) delete o[keys[keys.length - 1]]; else o[keys[keys.length - 1]] = val;
+    ls.set('villa', JSON.stringify(this.data)); this.emit();
+  },
+  push(path, val){
+    if (this.mode === 'firebase') { return this.ref.child(path).push(val); }
+    this.set(path + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), val);
+  }
+};
+function updateSync(){
+  const c = $('#syncChip');
+  if (Store.mode === 'firebase') c.innerHTML = Store.online ? '<span class="dot on"></span>Conectado con ' + esc(NAME[other]) : '<span class="dot"></span>Conectando…';
+  else c.innerHTML = '<span class="dot"></span>Solo en este móvil/PC';
+}
+
+/* ================= UI BÁSICA ================= */
+const modalBg = $('#modalBg'), modalCard = $('#modalCard');
+function openModal(html, mount, closable = true){
+  modalCard.innerHTML = (closable ? '<button class="close" data-close>✕</button>' : '') + html;
+  modalCard.style.animation = 'none'; void modalCard.offsetHeight; modalCard.style.animation = '';
+  modalBg.classList.remove('hidden');
+  modalCard.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal);
+  mount && mount(modalCard);
+}
+function closeModal(){ modalBg.classList.add('hidden'); }
+modalBg.addEventListener('click', e => { if (e.target === modalBg) closeModal(); });
+function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3700); }
+function confetti(n = 70){
+  const cols = ['#e2474b','#ffcf5c','#5fe0a8','#ff9fb6','#7fc8ff','#fff'];
+  for (let i = 0; i < n; i++) { const c = document.createElement('div'); c.className = 'confetti'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = pick(cols);
+    c.style.setProperty('--dx', (Math.random() * 200 - 100) + 'px'); c.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
+    c.style.animationDuration = (2 + Math.random() * 2) + 's'; c.style.animationDelay = Math.random() * .5 + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 5000); }
+}
+function tzOffsetH(tz){ const d = new Date(); return (new Date(d.toLocaleString('en-US', { timeZone: tz })) - new Date(d.toLocaleString('en-US', { timeZone: 'UTC' }))) / 3600000; }
+function timeIn(tz){ return new Date().toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit', timeZone: tz }); }
+function updateClock(){ const n = innerWidth < 480; $('#clockChip').textContent = `${n ? '🇪🇸' : 'España'} ${timeIn('Europe/Madrid')} · ${n ? '🇧🇴' : 'Bolivia'} ${timeIn('America/La_Paz')}`; }
+updateClock(); setInterval(updateClock, 20000);
+
+/* ================= ESCENA 3D ================= */
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+catch (e) { $('#loading').innerHTML = '<div class="flake">😿</div><p>Tu navegador no puede mostrar el pueblo en 3D.<br>Prueba con Chrome o Safari actualizados.</p>'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+$('#app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const BG = 0x0f1c40;
+scene.background = new THREE.Color(BG);
+scene.fog = new THREE.Fog(BG, 55, 105);
+
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 300);
+camera.position.set(30, 25, 30);
+function fitCamera(){
+  const a = innerWidth / innerHeight; const s = a < 1.2 ? Math.max(16, 14 / a) : 13.5;
+  camera.left = -s * a; camera.right = s * a; camera.top = s; camera.bottom = -s; camera.updateProjectionMatrix();
+}
+fitCamera();
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minPolarAngle = 0.72; controls.maxPolarAngle = 1.08;
+controls.minZoom = 0.75; controls.maxZoom = 3.2; controls.rotateSpeed = 0.6;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
+controls.addEventListener('start', () => { controls.autoRotate = false; $('#dragHint').style.opacity = 0; });
+
+scene.add(new THREE.HemisphereLight(0xc4d8ff, 0x34406b, 1.0));
+scene.add(new THREE.AmbientLight(0x8090c0, 0.25));
+const moon = new THREE.DirectionalLight(0xe2eaff, 1.6);
+moon.position.set(-14, 26, 10); moon.castShadow = true;
+moon.shadow.mapSize.set(1024, 1024);
+Object.assign(moon.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 });
+moon.shadow.bias = -0.0008;
+scene.add(moon);
+
+/* utilidades de modelado */
+const MATS = {};
+function mat(c, o = {}){ const k = c + JSON.stringify(o); return MATS[k] || (MATS[k] = new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: .85, ...o })); }
+function mesh(geo, m, cast = true, recv = true){ const x = new THREE.Mesh(geo, m); x.castShadow = cast; x.receiveShadow = recv; return x; }
+function add(parent, obj, x = 0, y = 0, z = 0){ obj.position.set(x, y, z); parent.add(obj); return obj; }
+let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+const polar = (aDeg, r) => [Math.cos(aDeg * Math.PI / 180) * r, Math.sin(aDeg * Math.PI / 180) * r];
+
+function makeGlowTex(){ const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.25,'rgba(255,255,255,.5)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); }
+const GLOW = makeGlowTex();
+function glow(color, size, op = 1){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op })); s.scale.set(size, size, 1); return s; }
+
+const BULB_COLORS = [0xff4d5a, 0xffcf5c, 0x5fe0a8, 0xff9fd0, 0x7fc8ff];
+const bulbMats = BULB_COLORS.map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 2 }));
+const bulbGeo = new THREE.SphereGeometry(0.075, 6, 5);
+const WINDOW = new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb84d, emissiveIntensity: 1.7 });
+const SNOW = mat(0xf5f8ff, { roughness: 1 });
+
+const clickables = [];
+function clickable(obj, action){ obj.userData.action = action; clickables.push(obj); return obj; }
+
+/* ---- isla ---- */
+function jitterRadial(geo, amp){
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 0.5) continue; const a = Math.atan2(z, x);
+    const n = 1 + amp * (Math.sin(a * 5) * .6 + Math.sin(a * 11 + 1.3) * .4 + Math.sin(a * 3 + 2) * .5); p.setX(i, x * n); p.setZ(i, z * n); }
+  geo.computeVertexNormals(); return geo;
+}
+const islandTop = mesh(jitterRadial(new THREE.CylinderGeometry(14, 13.2, 1.2, 48, 1), .035), SNOW);
+add(scene, islandTop, 0, -0.6, 0);
+const cliff = mesh(jitterRadial(new THREE.CylinderGeometry(13.2, 8.5, 4.2, 48, 2), .045), mat(0x5b6b8f));
+add(scene, cliff, 0, -3.3, 0);
+const water = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshStandardMaterial({ color: 0x1a3a72, roughness: .35, metalness: .15 }));
+water.rotation.x = -Math.PI / 2; water.position.y = -2.2; water.receiveShadow = true; scene.add(water);
+const floes = [];
+for (let i = 0; i < 14; i++) { const a = rnd() * 360, r = 16 + rnd() * 10; const [x, z] = polar(a, r);
+  const f = mesh(new THREE.CylinderGeometry(0.6 + rnd() * 1.1, 0.7 + rnd() * 1.1, 0.25, 6 + Math.floor(rnd() * 3)), mat(0xe8f2ff), false, true);
+  f.rotation.y = rnd() * 6; add(scene, f, x, -2.15, z); floes.push({ f, ph: rnd() * 6 }); }
+
+/* ---- plaza y caminos ---- */
+const plaza = new THREE.Mesh(new THREE.CircleGeometry(4.7, 40), mat(0xcfd9ec, { roughness: 1 }));
+plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.02; plaza.receiveShadow = true; scene.add(plaza);
+for (let i = 0; i < 26; i++) { const [x, z] = polar(i / 26 * 360, 4.75); const s = mesh(new THREE.BoxGeometry(.5, .16, .32), mat(0x9aa8c6)); s.rotation.y = -i / 26 * Math.PI * 2; add(scene, s, x, .06, z); }
+const HOUSES = [
+  { id:'michis',  name:'Casa de los Michis',     icon:'🐱', a:45,  wall:0xf4c2cf, roof:0x8a5cc7 },
+  { id:'memoria', name:'Panadería de la Abuela', icon:'🍪', a:135, wall:0xf3dcae, roof:0xb5523b },
+  { id:'lago',    name:'Cabaña del Lago',        icon:'🐧', a:225, wall:0xa9d2ee, roof:0x2f5e8a },
+  { id:'correos', name:'Oficina de Correos',     icon:'💌', a:315, wall:0xeee7da, roof:0xc9373c },
+];
+const HOUSE_R = 9.6;
+HOUSES.forEach(h => {
+  const len = HOUSE_R - 4.8 - 1.4; const [x, z] = polar(h.a, 4.8 + len / 2);
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.3), mat(0xd9e2f2, { roughness: 1 }));
+  p.rotation.x = -Math.PI / 2; p.rotation.z = -h.a * Math.PI / 180; p.position.set(x, .015, z); p.receiveShadow = true; scene.add(p);
+  for (let k = 0; k < 5; k++) { const [fx, fz] = polar(h.a + (k % 2 ? 2.5 : -2.5), 5.3 + k * .8); const fp = new THREE.Mesh(new THREE.CircleGeometry(.09, 6), mat(0xb9c6df)); fp.rotation.x = -Math.PI/2; fp.position.set(fx, .03, fz); scene.add(fp); }
+});
+
+/* ---- casas ---- */
+const smokes = [];
+function makeHouse(h){
+  const g = new THREE.Group();
+  add(g, mesh(new THREE.BoxGeometry(3.2, 2.4, 2.8), mat(h.wall)), 0, 1.2, 0);
+  add(g, mesh(new THREE.BoxGeometry(3.34, .25, 2.94), mat(0x8c7a6b)), 0, .12, 0);
+  const roofGeo = new THREE.CylinderGeometry(2.15, 2.15, 3.9, 3, 1, false, Math.PI / 2); roofGeo.rotateZ(Math.PI / 2); roofGeo.scale(1, .62, 1);
+  add(g, mesh(roofGeo, mat(h.roof)), 0, 3.06, 0);
+  const snowGeo = roofGeo.clone(); snowGeo.scale(.96, .82, .9);
+  add(g, mesh(snowGeo, SNOW), 0, 3.3, 0);
+  add(g, mesh(new THREE.BoxGeometry(.85, 1.35, .12), mat(0x7a4a2c)), 0, .78, 1.42);
+  add(g, mesh(new THREE.SphereGeometry(.06, 6, 5), mat(0xffcf5c, { metalness: .6 })), .27, .78, 1.5);
+  const wreath = mesh(new THREE.TorusGeometry(.22, .07, 5, 12), mat(0x2f8f6b)); add(g, wreath, 0, 1.7, 1.47);
+  add(g, mesh(new THREE.SphereGeometry(.06, 6, 5), mat(0xe2474b)), 0, 1.5, 1.52);
+  [[-1.05, 1.35, 1.41], [1.05, 1.35, 1.41]].forEach(p => { add(g, mesh(new THREE.BoxGeometry(.62, .62, .08), WINDOW, false), ...p); add(g, mesh(new THREE.BoxGeometry(.72, .1, .14), SNOW), p[0], p[1] - .36, p[2] + .03); });
+  [[1.61, 1.4, 0], [-1.61, 1.4, 0]].forEach(p => { const w = mesh(new THREE.BoxGeometry(.08, .62, .62), WINDOW, false); add(g, w, ...p); });
+  add(g, mesh(new THREE.BoxGeometry(.5, 1.1, .5), mat(0x8a5a4a)), .95, 3.55, -.55);
+  add(g, mesh(new THREE.BoxGeometry(.6, .15, .6), SNOW), .95, 4.12, -.55);
+  for (let i = 0; i <= 10; i++) { const b = new THREE.Mesh(bulbGeo, bulbMats[i % 5]); add(g, b, -1.75 + i * .35, 2.38 - Math.sin(i / 10 * Math.PI) * .12, 1.5); }
+  for (let k = 0; k < 4; k++) { const pm = new THREE.MeshStandardMaterial({ color: 0xdfe6f5, transparent: true, opacity: .5, flatShading: true, depthWrite: false });
+    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(.3, 0), pm); add(g, puff, .95, 4.3, -.55); smokes.push({ puff, k }); }
+  const [x, z] = polar(h.a, HOUSE_R); g.position.set(x, 0, z); g.lookAt(0, 0, 0);
+  scene.add(g); clickable(g, 'house:' + h.id); h.obj = g; return g;
+}
+HOUSES.forEach(makeHouse);
+{ // buzón delante de correos
+  const h = HOUSES[3]; const mb = new THREE.Group();
+  add(mb, mesh(new THREE.CylinderGeometry(.06, .06, 1, 6), mat(0x5a4636)), 0, .5, 0);
+  add(mb, mesh(new THREE.BoxGeometry(.45, .4, .6), mat(0xe2474b)), 0, 1.15, 0);
+  add(mb, mesh(new THREE.BoxGeometry(.5, .08, .65), SNOW), 0, 1.38, 0);
+  const flag = add(mb, mesh(new THREE.BoxGeometry(.04, .3, .1), mat(0xffcf5c)), .25, 1.3, .1);
+  h.obj.add(mb); mb.position.set(1.9, 0, 2.2); h.flag = flag;
+}
+
+/* ---- pinos, rocas, farolas, decorado ---- */
+function makePine(s){
+  const g = new THREE.Group();
+  add(g, mesh(new THREE.CylinderGeometry(.13 * s, .18 * s, .6 * s, 6), mat(0x6b4a33)), 0, .3 * s, 0);
+  const greens = [0x1f6e57, 0x237a60, 0x2a876a];
+  for (let i = 0; i < 3; i++) { const r = (1.05 - i * .27) * s, h = 1.25 * s, y = (.55 + i * .72) * s;
+    add(g, mesh(new THREE.ConeGeometry(r, h, 7), mat(greens[i])), 0, y + h / 2, 0);
+    add(g, mesh(new THREE.ConeGeometry(r * .55, h * .42, 7), SNOW), 0, y + h * .82, 0); }
+  g.rotation.y = rnd() * 6; return g;
+}
+const SPOTS = [];
+const sign = polar(90, 6.4), snowmanP = polar(8, 6.5), pondP = polar(198, 11.4);
+SPOTS.push([...sign, 1.6], [...snowmanP, 1.6], [...pondP, 2.6]);
+const LAMP_A = [67.5, 157.5, 247.5, 337.5];
+LAMP_A.forEach(a => SPOTS.push([...polar(a, 5.1), 1.2]));
+function freeSpot(x, z){
+  const r = Math.hypot(x, z); if (r < 5.7 || r > 12.7) return false;
+  const a = (Math.atan2(z, x) * 180 / Math.PI + 360) % 360;
+  for (const h of HOUSES) { const [hx, hz] = polar(h.a, HOUSE_R); if (Math.hypot(x - hx, z - hz) < 3.5) return false;
+    let d = Math.abs(a - h.a); d = Math.min(d, 360 - d); if (d < 14 && r < 8.6) return false; }
+  for (const [sx, sz, sr] of SPOTS) if (Math.hypot(x - sx, z - sz) < sr) return false;
+  return true;
+}
+let placed = 0;
+for (let i = 0; i < 400 && placed < 30; i++) { const a = rnd() * 360, r = 5.7 + rnd() * 7; const [x, z] = polar(a, r); if (!freeSpot(x, z)) continue;
+  add(scene, makePine(.75 + rnd() * .6), x, 0, z); SPOTS.push([x, z, 1.5]); placed++; }
+for (let i = 0, n = 0; i < 200 && n < 8; i++) { const [x, z] = polar(rnd() * 360, 6 + rnd() * 6.5); if (!freeSpot(x, z)) continue;
+  const rk = mesh(new THREE.DodecahedronGeometry(.35 + rnd() * .35, 0), mat(0x8090ad)); rk.scale.y = .6; rk.rotation.set(rnd(), rnd(), rnd()); add(scene, rk, x, .12, z);
+  add(scene, mesh(new THREE.SphereGeometry(.3, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2), SNOW), x, .2, z); SPOTS.push([x, z, 1]); n++; }
+LAMP_A.forEach(a => { const [x, z] = polar(a, 5.1); const g = new THREE.Group();
+  add(g, mesh(new THREE.CylinderGeometry(.07, .1, 2.5, 6), mat(0x2b3148)), 0, 1.25, 0);
+  add(g, mesh(new THREE.BoxGeometry(.34, .36, .34), mat(0x2b3148)), 0, 2.6, 0);
+  add(g, new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffc777, emissiveIntensity: 2.4 })), 0, 2.42, 0);
+  add(g, mesh(new THREE.ConeGeometry(.3, .25, 4), SNOW), 0, 2.9, 0);
+  add(g, glow(0xffc777, 2.6, .8), 0, 2.42, 0);
+  const pl = new THREE.PointLight(0xffc777, 9, 8, 1.2); add(g, pl, 0, 2.3, 0);
+  add(scene, g, x, 0, z); });
+
+// muñeco de nieve "Copito"
+const snowman = new THREE.Group();
+add(snowman, mesh(new THREE.SphereGeometry(.72, 12, 10), SNOW), 0, .62, 0);
+add(snowman, mesh(new THREE.SphereGeometry(.52, 12, 10), SNOW), 0, 1.6, 0);
+add(snowman, mesh(new THREE.SphereGeometry(.37, 12, 10), SNOW), 0, 2.34, 0);
+const carrot = mesh(new THREE.ConeGeometry(.07, .42, 6), mat(0xf28a2e)); carrot.rotation.x = Math.PI / 2; add(snowman, carrot, 0, 2.32, .52);
+[-.13, .13].forEach(x => add(snowman, mesh(new THREE.SphereGeometry(.045, 6, 5), mat(0x222222)), x, 2.44, .32));
+[1.75, 1.55, 1.35].forEach(y => add(snowman, mesh(new THREE.SphereGeometry(.05, 6, 5), mat(0x222222)), 0, y, .5));
+const scarf = mesh(new THREE.TorusGeometry(.36, .09, 6, 14), mat(0xe2474b)); scarf.rotation.x = Math.PI / 2; add(snowman, scarf, 0, 2.02, 0);
+add(snowman, mesh(new THREE.BoxGeometry(.18, .45, .08), mat(0xe2474b)), .22, 1.8, .33);
+add(snowman, mesh(new THREE.CylinderGeometry(.46, .46, .05, 14), mat(0x2b2b38)), 0, 2.64, 0);
+add(snowman, mesh(new THREE.CylinderGeometry(.28, .3, .45, 14), mat(0x2b2b38)), 0, 2.88, 0);
+add(snowman, mesh(new THREE.CylinderGeometry(.305, .305, .08, 14), mat(0xe2474b)), 0, 2.72, 0);
+const armGeo = new THREE.CylinderGeometry(.03, .03, .8, 4);
+const arm1 = mesh(armGeo, mat(0x6b4a33)); arm1.rotation.z = 1.1; add(snowman, arm1, .75, 1.75, 0);
+const arm2 = mesh(armGeo, mat(0x6b4a33)); arm2.rotation.z = -1.2; add(snowman, arm2, -.75, 1.8, 0);
+snowman.position.set(snowmanP[0], 0, snowmanP[1]); snowman.lookAt(30, 0, 30); scene.add(snowman); clickable(snowman, 'snowman');
+
+// cartel
+function textTex(lines, bg = '#b07a4a', fg = '#fff8ec', w = 512, h = 128, size = 58){
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 4;
+  for (let y = h / 3; y < h; y += h / 3) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  g.fillStyle = fg; g.font = `700 ${size}px Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lines, w / 2, h / 2 + 4);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const signG = new THREE.Group();
+add(signG, mesh(new THREE.CylinderGeometry(.09, .11, 3, 6), mat(0x6b4a33)), 0, 1.5, 0);
+const wood = mat(0x9a6a3e);
+function board(text, w, y, rotY, bg){ const m = new THREE.MeshStandardMaterial({ map: textTex(text, bg, '#fff8ec', 512, 128, text.length > 12 ? 44 : 58), roughness: .9 });
+  const b = mesh(new THREE.BoxGeometry(w, .48, .09), [wood, wood, wood, wood, m, wood]); b.rotation.y = rotY; add(signG, b, 0, y, .06); return b; }
+board('VILLA MEDIO CAMINO', 2.4, 2.75, 0, '#7d4f2c');
+board('← ESPAÑA', 1.7, 2.12, .25, '#b0453f');
+board('BOLIVIA →', 1.7, 1.52, -.25, '#3f8a5a');
+add(signG, mesh(new THREE.BoxGeometry(2.5, .1, .2), SNOW), 0, 3.02, .06);
+signG.position.set(sign[0], 0, sign[1]); signG.lookAt(30, 0, 30); scene.add(signG); clickable(signG, 'sign');
+
+// estanque con pingüino
+const pond = new THREE.Mesh(new THREE.CircleGeometry(1.9, 20), new THREE.MeshStandardMaterial({ color: 0x9fd2f2, roughness: .12, metalness: .2 }));
+pond.rotation.x = -Math.PI / 2; pond.position.set(pondP[0], .03, pondP[1]); pond.receiveShadow = true; scene.add(pond);
+function makePenguin(){
+  const g = new THREE.Group(); const k = mat(0x1d2433);
+  const body = mesh(new THREE.SphereGeometry(.35, 10, 8), k); body.scale.set(1, 1.35, .9); add(g, body, 0, .47, 0);
+  const belly = mesh(new THREE.SphereGeometry(.28, 10, 8), mat(0xf5f5f5)); belly.scale.set(1, 1.25, .6); add(g, belly, 0, .43, .17);
+  add(g, mesh(new THREE.SphereGeometry(.24, 10, 8), k), 0, .98, 0);
+  const beak = mesh(new THREE.ConeGeometry(.07, .18, 6), mat(0xf2a33a)); beak.rotation.x = Math.PI / 2; add(g, beak, 0, .95, .26);
+  [-.09, .09].forEach(x => add(g, mesh(new THREE.SphereGeometry(.04, 6, 5), mat(0xffffff)), x, 1.04, .2));
+  [-.12, .12].forEach(x => add(g, mesh(new THREE.BoxGeometry(.14, .05, .2), mat(0xf2a33a)), x, .03, .08));
+  const scarfP = mesh(new THREE.TorusGeometry(.2, .05, 5, 10), mat(0x5fb8ff)); scarfP.rotation.x = Math.PI / 2; add(g, scarfP, 0, .8, 0);
+  return g;
+}
+const penguin = makePenguin(); penguin.position.set(pondP[0] + 1.7, 0, pondP[1] + 1.2); penguin.lookAt(30, 0, 30); scene.add(penguin); clickable(penguin, 'penguin');
+const penguin2 = makePenguin(); penguin2.scale.setScalar(.7); penguin2.position.set(pondP[0] + .4, .04, pondP[1] - .3); scene.add(penguin2); clickable(penguin2, 'penguin');
+
+// gatito paseando
+function makeCat(){
+  const g = new THREE.Group(); const o = mat(0xf0a04b), w = mat(0xfff1dd);
+  add(g, mesh(new THREE.BoxGeometry(.42, .38, .85), o), 0, .42, 0);
+  add(g, mesh(new THREE.BoxGeometry(.3, .2, .5), w), 0, .3, .1);
+  const head = add(g, mesh(new THREE.BoxGeometry(.48, .42, .42), o), 0, .74, .52);
+  [-.14, .14].forEach(x => { const e = mesh(new THREE.ConeGeometry(.1, .2, 4), o); e.rotation.y = Math.PI / 4; add(g, e, x, 1.03, .5); });
+  [-.11, .11].forEach(x => add(g, mesh(new THREE.BoxGeometry(.07, .09, .02), mat(0x1d2433)), x, .79, .74));
+  add(g, mesh(new THREE.BoxGeometry(.07, .05, .03), mat(0xff8fa8)), 0, .7, .745);
+  const tail = mesh(new THREE.CylinderGeometry(.05, .06, .7, 5), o); tail.rotation.x = -.7; add(g, tail, 0, .75, -.6);
+  const legs = []; [[-.13, .25], [.13, .25], [-.13, -.28], [.13, -.28]].forEach(([x, z]) => legs.push(add(g, mesh(new THREE.BoxGeometry(.12, .28, .12), w), x, .14, z)));
+  g.userData.tail = tail; g.userData.legs = legs; g.userData.head = head; g.scale.setScalar(.9); return g;
+}
+const cat = makeCat(); scene.add(cat); clickable(cat, 'cat');
+const catState = { ang: 30, r: 7, tx: 0, tz: 0, pause: 0, jump: 0 };
+function newCatTarget(){ for (let i = 0; i < 20; i++) { const a = catState.ang + (Math.random() * 100 - 50), r = 5.8 + Math.random() * 5.6; const [x, z] = polar(a, r);
+  let ok = true; for (const h of HOUSES) { const [hx, hz] = polar(h.a, HOUSE_R); if (Math.hypot(x - hx, z - hz) < 2.6) ok = false; }
+  if (ok) { catState.ang = a; catState.tx = x; catState.tz = z; return; } } }
+{ const [x, z] = polar(30, 7); cat.position.set(x, 0, z); newCatTarget(); }
+
+// copos
+const SNOW_N = 650; const snowPos = new Float32Array(SNOW_N * 3); const snowSpd = new Float32Array(SNOW_N);
+for (let i = 0; i < SNOW_N; i++) { snowPos[i * 3] = (Math.random() - .5) * 50; snowPos[i * 3 + 1] = Math.random() * 24 - 2; snowPos[i * 3 + 2] = (Math.random() - .5) * 50; snowSpd[i] = .6 + Math.random() * 1.2; }
+const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: 7, map: GLOW, transparent: true, depthWrite: false, sizeAttenuation: false, color: 0xffffff, opacity: .9 }));
+scene.add(snowPts);
+
+/* ---- árbol grande ---- */
+const TREE_LAYERS = [0, 1, 2, 3].map(i => ({ r: 3.1 - i * .65, h: 2.7, y: .9 + i * 1.45 }));
+function treePoint(layer, t, a, push = .1){ const L = TREE_LAYERS[layer]; const r = L.r * (1 - t) + push; return new THREE.Vector3(Math.cos(a) * r, L.y + t * L.h, Math.sin(a) * r); }
+let treeObj = null, treeStar = null, treeLight = null;
+const sprout = new THREE.Group();
+{ add(sprout, mesh(new THREE.SphereGeometry(.7, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x8a6a4e)), 0, 0, 0);
+  add(sprout, mesh(new THREE.ConeGeometry(.2, .55, 6), mat(0x3fae7a)), 0, .9, 0);
+  const l1 = mesh(new THREE.SphereGeometry(.16, 6, 4), mat(0x3fae7a)); l1.scale.set(1.6, .5, 1); add(sprout, l1, .2, .7, 0);
+  const l2 = l1.clone(); add(sprout, l2, -.2, .78, 0);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.3, 32), new THREE.MeshBasicMaterial({ color: 0xffcf5c, transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; add(sprout, ring, 0, .05, 0); sprout.userData.ring = ring;
+  add(sprout, glow(0xffe08a, 3.2, .6), 0, .8, 0);
+  scene.add(sprout); clickable(sprout, 'plant'); }
+
+function makeBigTree(){
+  const g = new THREE.Group();
+  add(g, mesh(new THREE.CylinderGeometry(.45, .6, 1.2, 8), mat(0x6b4a33)), 0, .6, 0);
+  const greens = [0x1c6650, 0x207257, 0x247e60, 0x2a8a68];
+  TREE_LAYERS.forEach((L, i) => { add(g, mesh(new THREE.ConeGeometry(L.r, L.h, 10), mat(greens[i])), 0, L.y + L.h / 2, 0);
+    const sn = mesh(new THREE.ConeGeometry(L.r * .5, L.h * .3, 10), SNOW); if (i === 3) add(g, sn, 0, L.y + L.h * .87, 0); });
+  for (let i = 0; i < 4; i++) { const L = TREE_LAYERS[i]; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + i; const p = treePoint(i, .04, a, .02);
+    const s = mesh(new THREE.SphereGeometry(.22, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2), SNOW, false); s.scale.set(1.3, .5, 1.3); s.position.copy(p); s.position.y -= .02; g.add(s); } }
+  // espiral de luces
+  for (let i = 0; i < 70; i++) { const u = i / 70; const layer = Math.min(3, Math.floor(u * 4)); const t = .08 + ((u * 4) % 1) * (layer === 3 ? .72 : .42);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(.09, 6, 5), bulbMats[i % 5]); b.position.copy(treePoint(layer, t, u * Math.PI * 9, .06)); g.add(b); }
+  // estrella
+  const shape = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .28 : .65, a = i / 10 * Math.PI * 2 + Math.PI / 2; const x = Math.cos(a) * r, y = Math.sin(a) * r; i ? shape.lineTo(x, y) : shape.moveTo(x, y); }
+  const starGeo = new THREE.ExtrudeGeometry(shape, { depth: .18, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 1 }); starGeo.center();
+  treeStar = new THREE.Mesh(starGeo, new THREE.MeshStandardMaterial({ color: 0xffd45c, emissive: 0xffb820, emissiveIntensity: 1.6, metalness: .4, roughness: .3 }));
+  const top = TREE_LAYERS[3].y + TREE_LAYERS[3].h; add(g, treeStar, 0, top + .45, 0);
+  add(g, glow(0xffd36b, 4.5, .9), 0, top + .45, 0);
+  treeLight = new THREE.PointLight(0xffd59a, 18, 14, 1.2); add(g, treeLight, 0, 5, 0);
+  g.userData.ornaments = {}; return g;
+}
+
+const ORN_COLORS = ['#e2474b', '#ffcf5c', '#4a9be0', '#ff8fc8', '#9b6bd6', '#5fe0a8', '#ffffff', '#ff8a3d'];
+function makeOrnament(o){
+  const g = new THREE.Group(); const c = new THREE.Color(ORN_COLORS[o.color] || ORN_COLORS[0]);
+  add(g, mesh(new THREE.SphereGeometry(.24, 12, 10), new THREE.MeshStandardMaterial({ color: c, metalness: .55, roughness: .25, emissive: c, emissiveIntensity: .15 }), true, false), 0, 0, 0);
+  add(g, mesh(new THREE.CylinderGeometry(.07, .07, .1, 8), mat(0xffd45c, { metalness: .7, roughness: .3 })), 0, .26, 0);
+  g.position.copy(treePoint(o.layer, o.t, o.a, .2)); return g;
+}
+
+/* ---- regalos ---- */
+const GIFT_COLORS = [{ c:'#e2474b', r:'#ffcf5c' }, { c:'#2f8f6b', r:'#fff3d6' }, { c:'#4a7fd6', r:'#ffffff' }, { c:'#ff8fb6', r:'#ffffff' }, { c:'#8a5cc7', r:'#ffcf5c' }, { c:'#ffcf5c', r:'#e2474b' }];
+const giftObjs = {};
+function makeGift(id, gd){
+  const col = GIFT_COLORS[gd.color] || GIFT_COLORS[0]; const s = .8 + (hash(id) % 40) / 100; const h = .55 + (hash(id + 'h') % 30) / 100;
+  const g = new THREE.Group(); const body = new THREE.Group(); g.add(body);
+  const bm = mat(col.c, { roughness: .6 }), rm = mat(col.r, { roughness: .5 });
+  add(body, mesh(new THREE.BoxGeometry(.8, h, .8), bm), 0, h / 2, 0);
+  add(body, mesh(new THREE.BoxGeometry(.16, h + .01, .82), rm), 0, h / 2, 0);
+  add(body, mesh(new THREE.BoxGeometry(.82, h + .01, .16), rm), 0, h / 2, 0);
+  const lid = new THREE.Group(); lid.position.y = h; body.add(lid);
+  add(lid, mesh(new THREE.BoxGeometry(.9, .16, .9), bm), 0, .08, 0);
+  add(lid, mesh(new THREE.BoxGeometry(.17, .17, .92), rm), 0, .08, 0);
+  add(lid, mesh(new THREE.BoxGeometry(.92, .17, .17), rm), 0, .08, 0);
+  [-1, 1].forEach(d => { const bow = mesh(new THREE.TorusGeometry(.13, .045, 5, 10), rm); bow.rotation.y = d * .6; bow.position.set(d * .1, .26, 0); lid.add(bow); });
+  const sparkle = glow(0xfff0b0, 1.8, .0); add(g, sparkle, 0, h + .4, 0);
+  g.scale.setScalar(s); g.rotation.y = (hash(id + 'r') % 628) / 100;
+  g.userData = { lid, sparkle, h, id, opened: !!gd.opened };
+  if (gd.opened) { lid.position.set(.55, .08, .3); lid.rotation.set(.3, 0, -1.3); }
+  clickable(g, 'gift:' + id); scene.add(g); return g;
+}
+function giftSlot(i){ const a = i * 2.39996 + .6; const r = 3.55 + (i % 3) * .38 + Math.floor(i / 12) * .9; return [Math.cos(a) * r, Math.sin(a) * r]; }
+
+/* ---- etiquetas ---- */
+const labels = [];
+function addLabel(obj, offY, action){ const el = document.createElement('div'); el.className = 'label'; el.onclick = e => { e.stopPropagation(); doAction(action); };
+  $('#labels').appendChild(el); const it = { obj, offY, el }; labels.push(it); return it; }
+HOUSES.forEach(h => { h.label = addLabel(h.obj, 4.9, 'house:' + h.id); });
+const plantLabel = addLabel(sprout, 2.1, 'plant'); plantLabel.el.innerHTML = '🌱 Planta el gran árbol aquí'; plantLabel.el.classList.add('glow');
+const v3 = new THREE.Vector3();
+function updateLabels(){
+  const w = innerWidth, h = innerHeight;
+  for (const L of labels) { if (!L.obj.parent && L.obj !== sprout) { L.el.style.display = 'none'; continue; }
+    L.obj.updateMatrixWorld(); v3.setFromMatrixPosition(L.obj.matrixWorld); v3.y += L.offY * (L.obj.scale.y || 1); v3.project(camera);
+    const hw = (L.w || (L.w = L.el.offsetWidth)) / 2 + 6; const x = Math.min(w - hw, Math.max(hw, (v3.x + 1) / 2 * w)), y = (1 - v3.y) / 2 * h;
+    L.el.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+}
+
+/* ================= DATOS → ESCENA ================= */
+let D = {}, firstSync = true;
+const GAMES_IDS = ['michis', 'memoria', 'lago'];
+const myStars = () => GAMES_IDS.filter(g => D.stars && D.stars[me] && D.stars[me][g]).length;
+function plantTree(info, animate){
+  if (treeObj) return;
+  treeObj = makeBigTree(); scene.add(treeObj); clickable(treeObj, 'tree');
+  scene.remove(sprout); plantLabel.el.style.display = 'none';
+  const tl = addLabel(treeObj, 9.6, 'tree'); tl.el.innerHTML = '🎄 El árbol de los dos'; treeObj.userData.label = tl;
+  if (animate) { treeObj.scale.setScalar(.01); tween(2200, p => treeObj.scale.setScalar(Math.max(.01, easeOutBack(p)))); confetti(90); }
+}
+function apply(d){
+  D = d || {};
+  if (D.tree && D.tree.planted && !treeObj) plantTree(D.tree, !firstSync);
+  // adornos
+  if (treeObj) { const have = treeObj.userData.ornaments, want = D.ornaments || {};
+    for (const id in want) if (!have[id]) { const o = makeOrnament(want[id]); treeObj.add(o); clickable(o, 'orn:' + id); have[id] = o;
+      if (!firstSync) { o.scale.setScalar(.01); tween(700, p => o.scale.setScalar(Math.max(.01, easeOutBack(p)))); } }
+    for (const id in have) if (!want[id]) { treeObj.remove(have[id]); delete have[id]; } }
+  // regalos
+  const gifts = D.gifts || {}; const ids = Object.keys(gifts).sort((a, b) => (gifts[a].ts || 0) - (gifts[b].ts || 0));
+  ids.forEach((id, i) => { const gd = gifts[id]; let o = giftObjs[id]; const isNew = !o;
+    if (!o) { o = giftObjs[id] = makeGift(id, gd); if (!firstSync) { o.scale.multiplyScalar(.01); const s = .8 + (hash(id) % 40) / 100; tween(800, p => o.scale.setScalar(Math.max(.01, easeOutBack(p) * s))); }
+      if (!firstSync && gd.from === other) toast(`🎁 ¡${esc(NAME[other])} acaba de dejarte un regalo bajo el árbol!`); }
+    const [x, z] = giftSlot(i); o.position.set(x, 0, z);
+    if (gd.opened && !o.userData.opened) { o.userData.opened = true; const lid = o.userData.lid; tween(900, p => { lid.position.set(.55 * p, o.userData.h + (1 - p) * .08 + Math.sin(p * Math.PI) * 1.2 - o.userData.h * p + .08 * p, .3 * p); lid.rotation.set(.3 * p, 0, -1.3 * p); });
+      if (!isNew && !firstSync && gd.from === me) toast(`💛 ¡${esc(NAME[other])} ha abierto tu regalo!`); }
+  });
+  for (const id in giftObjs) if (!gifts[id]) { scene.remove(giftObjs[id]); delete giftObjs[id]; }
+  // vales canjeados (aviso)
+  if (!firstSync && D.vales) for (const k in D.vales) { const v = D.vales[k]; if (v && v.by === other && v.ts > (window._lastValeSeen || 0)) toast(`🎟️ ${esc(NAME[other])} ha canjeado un vale. ¡Mira la carta!`); }
+  if (D.vales) window._lastValeSeen = Math.max(window._lastValeSeen || 0, ...Object.values(D.vales).map(v => (v && v.ts) || 0));
+  refreshUI();
+  if (firstSync) { const pend = ids.filter(id => gifts[id].from === other && !gifts[id].opened).length;
+    if (pend) setTimeout(() => toast(`🎁 Tienes ${pend} regalo${pend > 1 ? 's' : ''} de ${esc(NAME[other])} bajo el árbol`), 1800); }
+  firstSync = false;
+}
+function refreshUI(){
+  const n = myStars();
+  $('#starChip').textContent = `⭐ ${n}/${ESTRELLAS_PARA_CARTA}`;
+  HOUSES.forEach(h => { const done = h.id !== 'correos' && D.stars && D.stars[me] && D.stars[me][h.id];
+    let st = h.id === 'correos' ? (n >= ESTRELLAS_PARA_CARTA ? '<span class="st">✉️</span>' : `<span class="st">🔒${n}/${ESTRELLAS_PARA_CARTA}</span>`) : (done ? '<span class="st">⭐</span>' : '');
+    h.label.el.innerHTML = `${h.icon} ${h.name}${st}`; h.label.w = 0;
+    h.label.el.classList.toggle('glow', h.id === 'correos' ? n >= ESTRELLAS_PARA_CARTA : !done); });
+  $('#bLetter').classList.toggle('locked', n < ESTRELLAS_PARA_CARTA);
+  if (HOUSES[3].flag) HOUSES[3].flag.rotation.z = n >= ESTRELLAS_PARA_CARTA ? -1.4 : 0;
+  if (treeObj && treeObj.userData.label) { const g = Object.keys(D.gifts || {}).length, o = Object.keys(D.ornaments || {}).length;
+    treeObj.userData.label.el.innerHTML = `🎄 El árbol de los dos <span class="st">🎁${g} · 🔴${o}</span>`; treeObj.userData.label.w = 0; }
+}
+
+/* ================= INTERACCIÓN 3D ================= */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function hitAt(cx, cy){
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(clickables.filter(o => o.parent), true);
+  for (const h of hits) { let o = h.object; while (o) { if (o.userData && o.userData.action) return o.userData.action; o = o.parent; } }
+  return null;
+}
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerup', e => { if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+  if (moved < 9 && performance.now() - down.t < 600) { const a = hitAt(e.clientX, e.clientY); if (a) doAction(a); } down = null; });
+let hoverQueued = false, hx = 0, hy = 0;
+renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; hx = e.clientX; hy = e.clientY;
+  if (!hoverQueued) { hoverQueued = true; requestAnimationFrame(() => { hoverQueued = false; renderer.domElement.style.cursor = hitAt(hx, hy) ? 'pointer' : 'grab'; }); } });
+
+function screenPos(obj, offY = 0){ obj.updateMatrixWorld(); v3.setFromMatrixPosition(obj.matrixWorld); v3.y += offY; v3.project(camera); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }
+function floatText(obj, text, offY = 1.5){ const [x, y] = screenPos(obj, offY); const p = document.createElement('div'); p.className = 'gpop'; p.style.position = 'fixed'; p.style.zIndex = 6;
+  p.style.left = x + 'px'; p.style.top = y + 'px'; p.textContent = text; document.body.appendChild(p); setTimeout(() => p.remove(), 900); }
+
+const CAT_LINES = ['¡Miau! 💕', 'prrrrr…', '*se frota contra tu pierna*', '¡Miau miau!', '*te mira con ojitos*', '¿Me das una galleta?', '*ronronea a todo volumen*'];
+const SNOWMAN_LINES = [
+  `Hola, soy Copito ☃️. Vigilo el pueblo cuando ${NOMBRE_EL} y ${NOMBRE_ELLA} no están.`,
+  '¿Sabías que este pueblo está a la misma distancia de España que de Bolivia? Lo medí con mi zanahoria.',
+  'Dicen que en la Casa de los Michis viven treinta gatitos. Yo he contado veintinueve y medio.',
+  `Psst… ${NOMBRE_EL} tardó un montón en construir todo esto. No le digas que te lo he dicho.`,
+  'Si dejas un regalo bajo el árbol, se queda guardado para siempre. Bueno, hasta que lo abran.',
+  'Hace frío, pero tengo bufanda. Soy un muñeco de nieve responsable.',
+  'Los pingüinos del lago son muy educados. Si los saludas, te devuelven el saludo.',
+];
+let snowIdx = 0;
+function doAction(a){
+  const [kind, id] = a.split(':');
+  if (kind === 'house') return openHouse(id);
+  if (kind === 'plant') return openPlant();
+  if (kind === 'tree') return openTree();
+  if (kind === 'gift') return openGift(id);
+  if (kind === 'orn') { const o = (D.ornaments || {})[id]; if (o) toast(`🔴 Adorno colgado por ${esc(NAME[o.by] || '?')} · ${fmtDate(o.ts)}`); return; }
+  if (kind === 'cat') { catState.jump = 1; catState.pause = 1.5; floatText(cat, pick(CAT_LINES), 1.6); return; }
+  if (kind === 'snowman') { toast('☃️ ' + SNOWMAN_LINES[snowIdx++ % SNOWMAN_LINES.length]); tween(500, p => snowman.rotation.z = Math.sin(p * Math.PI * 3) * .08); return; }
+  if (kind === 'penguin') { floatText(penguin, pick(['¡Hola! 👋', '¡Feliz Navidad!', '*aletea feliz*', '¡Quack! …digo, ¡hola!']), 1.6); tween(500, p => penguin.position.y = Math.sin(p * Math.PI) * .5); return; }
+  if (kind === 'sign') return openSign();
+}
+
+/* ================= VENTANAS ================= */
+function openSign(){
+  const diff = Math.round(tzOffsetH('Europe/Madrid') - tzOffsetH('America/La_Paz'));
+  openModal(`<h2>📍 Villa Medio Camino</h2>
+    <p>Un pueblito nevado en mitad del océano, justo a la misma distancia de España que de Bolivia. Así ninguno de los dos tiene que viajar tanto para venir.</p>
+    <span class="big">🇪🇸 ⟷ 🇧🇴</span>
+    <p style="text-align:center"><b>España:</b> ${timeIn('Europe/Madrid')} &nbsp;·&nbsp; <b>Bolivia:</b> ${timeIn('America/La_Paz')}<br><span class="meta">${diff} horas de diferencia (aquí no importa)</span></p>
+    <div class="mbtns"><button class="btn" data-close>Qué bonito</button></div>`);
+}
+const HOUSE_TEXT = {
+  michis: { t: '🐱 Casa de los Michis', d: 'Aquí viven unos treinta gatitos, y cada vez que alguien abre la puerta se escapan por el tejado. Ayuda a atraparlos antes de que caigan a la nieve.', b: 'Atrapar michis' },
+  memoria: { t: '🍪 Panadería de la Abuela', d: 'La abuela del pueblo ha horneado galletas, pero se le han desordenado todos los moldes. Encuentra las parejas iguales. Entre ellos hay una llamita boliviana.', b: 'Ordenar moldes' },
+  lago: { t: '🐧 Cabaña del Lago', d: 'Los pingüinos del lago helado sacan la cabeza por los agujeros para saludar. Devuélveles el saludo… pero a los michis no, que solo están cotilleando.', b: 'Saludar pingüinos' },
+};
+function openHouse(id){
+  if (id === 'correos') {
+    const n = myStars();
+    if (n >= ESTRELLAS_PARA_CARTA) return openLetter();
+    return openModal(`<h2>💌 Oficina de Correos</h2><span class="big">📮</span>
+      <p>Ha llegado una carta para <b>${esc(NAME.ella)}</b>, pero el cartero (que es un poco dramático) solo la entrega a quien tenga <b>${ESTRELLAS_PARA_CARTA} estrellas</b>.</p>
+      <div class="stars">${'⭐'.repeat(n)}${'☆'.repeat(ESTRELLAS_PARA_CARTA - n)}</div><p class="mini">Consíguelas jugando en las otras casitas.</p>
+      <div class="mbtns"><button class="btn ghost" data-close>Voy a por ellas</button></div>`);
+  }
+  const h = HOUSE_TEXT[id]; const done = D.stars && D.stars[me] && D.stars[me][id];
+  openModal(`<h2>${h.t}</h2><p>${h.d}</p>${done ? '<p class="mini">⭐ Ya tienes la estrella de esta casa, pero puedes volver a jugar.</p>' : '<p class="mini">Premio: ⭐ una estrella</p>'}
+    <div class="mbtns"><button class="btn" id="playBtn">${h.b}</button></div>`, c => { c.querySelector('#playBtn').onclick = () => { closeModal(); startGame(id); }; });
+}
+function openPlant(){
+  openModal(`<h2>🌱 Un hueco en la plaza</h2><p>La plaza del pueblo está esperando su árbol de Navidad. Cuando lo plantes, crecerá aquí para siempre y podremos colgarle adornos y dejar regalos debajo.</p>
+    <div class="mbtns"><button class="btn green" id="plantBtn">🌲 Plantar el gran árbol</button></div>`,
+    c => { c.querySelector('#plantBtn').onclick = () => { closeModal(); Store.set('tree', { planted: true, by: me, ts: Date.now() }); setTimeout(() => toast('🎄 ¡Ha crecido el árbol de los dos! Ya puedes colgar adornos y dejar regalos'), 1200); }; });
+}
+function openTree(){
+  const t = D.tree || {}; const g = Object.keys(D.gifts || {}).length, o = Object.keys(D.ornaments || {}).length;
+  openModal(`<h2>🎄 El árbol de los dos</h2><p>Lo plantó <b>${esc(NAME[t.by] || '?')}</b> el ${t.ts ? fmtDate(t.ts) : '?'}.</p>
+    <p>Tiene <b>${o}</b> adorno${o === 1 ? '' : 's'} y <b>${g}</b> regalo${g === 1 ? '' : 's'} debajo.</p>
+    <div class="mbtns"><button class="btn" id="tg">🎁 Dejar un regalo</button><button class="btn ghost" id="to">🔴 Colgar un adorno</button></div>`,
+    c => { c.querySelector('#tg').onclick = openNewGift; c.querySelector('#to').onclick = openNewOrnament; });
+}
+function openNewGift(){
+  let sel = Math.floor(Math.random() * GIFT_COLORS.length);
+  openModal(`<h2>🎁 Un regalo para ${esc(NAME[other])}</h2><p>Escribe lo que quieras: un mensaje, un recuerdo, una pregunta, un chiste malo… Se quedará envuelto bajo el árbol hasta que lo abra.</p>
+    <div class="swatches">${GIFT_COLORS.map((g, i) => `<div class="sw${i === sel ? ' sel' : ''}" data-i="${i}" style="background:${g.c}"><i style="background:${g.r}"></i></div>`).join('')}</div>
+    <textarea id="gmsg" maxlength="280" placeholder="Querid${other === 'ella' ? 'a' : 'o'} ${esc(NAME[other])}…"></textarea><div class="count" id="gcount">0/280</div>
+    <div class="mbtns"><button class="btn" id="gsend">Dejar bajo el árbol</button></div>`,
+    c => { c.querySelectorAll('.sw').forEach(s => s.onclick = () => { c.querySelectorAll('.sw').forEach(x => x.classList.remove('sel')); s.classList.add('sel'); sel = +s.dataset.i; });
+      const ta = c.querySelector('#gmsg'); ta.oninput = () => c.querySelector('#gcount').textContent = ta.value.length + '/280';
+      c.querySelector('#gsend').onclick = () => { const msg = ta.value.trim(); if (!msg) { ta.focus(); ta.classList.add('shake'); setTimeout(() => ta.classList.remove('shake'), 400); return; }
+        Store.push('gifts', { from: me, color: sel, msg, ts: Date.now(), opened: false }); closeModal(); toast(`🎁 Regalo envuelto. ${esc(NAME[other])} lo verá bajo el árbol`); }; });
+}
+function openNewOrnament(){
+  if (!treeObj) return toast('🌱 Primero hay que plantar el árbol en la plaza');
+  let sel = Math.floor(Math.random() * ORN_COLORS.length);
+  openModal(`<h2>🔴 Colgar un adorno</h2><p>Elige un color y se quedará colgado en el árbol para siempre, con tu nombre.</p>
+    <div class="swatches">${ORN_COLORS.map((c, i) => `<div class="sw round${i === sel ? ' sel' : ''}" data-i="${i}" style="background:radial-gradient(circle at 35% 30%,#fff8,${c} 45%)"></div>`).join('')}</div>
+    <div class="mbtns"><button class="btn" id="osend">Colgar</button></div>`,
+    c => { c.querySelectorAll('.sw').forEach(s => s.onclick = () => { c.querySelectorAll('.sw').forEach(x => x.classList.remove('sel')); s.classList.add('sel'); sel = +s.dataset.i; });
+      c.querySelector('#osend').onclick = () => { const layer = Math.floor(Math.random() * 4); const t = .08 + Math.random() * (layer === 3 ? .6 : .38);
+        Store.push('ornaments', { by: me, color: sel, layer, t: +t.toFixed(3), a: +(Math.random() * Math.PI * 2).toFixed(3), ts: Date.now() }); closeModal(); toast('✨ ¡Adorno colgado!'); }; });
+}
+function openGift(id){
+  const gd = (D.gifts || {})[id]; if (!gd) return; const col = GIFT_COLORS[gd.color] || GIFT_COLORS[0];
+  if (gd.from === me) {
+    return openModal(`<h2>🎁 Tu regalo</h2><p class="meta">Lo dejaste el ${fmtDate(gd.ts)}</p><div class="giftmsg">${esc(gd.msg)}</div>
+      <p>${gd.opened ? `💛 ¡${esc(NAME[other])} ya lo ha abierto!` : `Sigue envuelto, esperando a que ${esc(NAME[other])} lo abra…`}</p>
+      <div class="mbtns"><button class="btn ghost" data-close>Vale</button>${gd.opened ? '' : '<button class="btn" id="gdel">Quitarlo</button>'}</div>`,
+      c => { const d = c.querySelector('#gdel'); if (d) d.onclick = () => { Store.set('gifts/' + id, null); closeModal(); toast('Regalo retirado'); }; });
+  }
+  if (!gd.opened) {
+    return openModal(`<h2>🎁 ¡Un regalo de ${esc(NAME[gd.from])}!</h2><span class="big" style="filter:drop-shadow(0 6px 10px ${col.c}88)">🎁</span>
+      <p style="text-align:center">Está envuelto en papel de color bonito y tiene una etiqueta que pone <b>«Para ${esc(NAME[me])}»</b>.</p>
+      <div class="mbtns"><button class="btn" id="gopen">Abrirlo</button></div>`,
+      c => { c.querySelector('#gopen').onclick = () => { Store.set('gifts/' + id + '/opened', true); Store.set('gifts/' + id + '/openedTs', Date.now()); confetti(60); showGiftMsg(gd); }; });
+  }
+  showGiftMsg(gd);
+}
+function showGiftMsg(gd){
+  openModal(`<h2>💌 De ${esc(NAME[gd.from])}</h2><p class="meta">${fmtDate(gd.ts)}</p><div class="giftmsg">${esc(gd.msg)}</div>
+    <div class="mbtns"><button class="btn ghost" data-close>Cerrar</button><button class="btn" id="greply">Dejarle uno a ${esc(NAME[gd.from])}</button></div>`,
+    c => c.querySelector('#greply').onclick = openNewGift);
+}
+function openHelp(first){
+  const isElla = me === 'ella';
+  openModal(`<h2>${isElla ? `¡Hola, ${esc(NOMBRE_ELLA)}! 🎄` : `Modo ${esc(NOMBRE_EL)} 🛠️`}</h2>
+    ${isElla ? `<p>Bienvenida a <b>Villa Medio Camino</b>, un pueblito nevado en mitad del océano, justo a la misma distancia de España que de Bolivia. Lo hice para que tengamos un sitio donde vernos sin que ninguno tenga que cruzar el mundo.</p>`
+             : `<p>Estás viendo el pueblo como <b>${esc(NOMBRE_EL)}</b>. Todo lo que hagas lo verá ${esc(NOMBRE_ELLA)} (si está activado Firebase).</p>`}
+    <ul>
+      <li><span>🏠</span>Pulsa las casitas para jugar y ganar <b>estrellas</b>.</li>
+      <li><span>💌</span>Con ${ESTRELLAS_PARA_CARTA} estrellas se abre la <b>Oficina de Correos</b>${isElla ? ' (hay algo para ti)' : ''}.</li>
+      <li><span>🌱</span>En la plaza falta algo… <b>planta el gran árbol</b>.</li>
+      <li><span>🎁</span>Deja <b>regalos</b> con mensajes y cuelga <b>adornos</b>: se quedan guardados y ${esc(NAME[other])} los verá.</li>
+      <li><span>🐈</span>Hay un gatito, un muñeco de nieve y unos pingüinos con cosas que decir.</li>
+      <li><span>👆</span>Arrastra para girar el pueblo y pellizca (o usa la rueda del ratón) para acercarte.</li>
+    </ul>
+    <div class="mbtns"><button class="btn" data-close>${first ? '¡A explorar!' : 'Entendido'}</button></div>`);
+}
+
+/* ================= MINIJUEGOS ================= */
+const overlay = $('#gameOverlay'), area = $('#gameArea'), hud = $('#gameHud');
+let currentGame = null;
+function startGame(id){ currentGame = GAMES[id]; $('#gameTitle').textContent = HOUSE_TEXT[id].t; area.innerHTML = ''; hud.textContent = ''; overlay.classList.remove('hidden'); $('#labels').style.opacity = 0;
+  currentGame.id = id; currentGame.start(() => winGame(id)); }
+function stopGame(){ if (currentGame) currentGame.stop(); currentGame = null; overlay.classList.add('hidden'); $('#labels').style.opacity = 1; setTimeout(() => { area.innerHTML = ''; }, 400); }
+$('#gameClose').onclick = stopGame;
+function winGame(id){
+  const had = D.stars && D.stars[me] && D.stars[me][id];
+  stopGame(); if (!had) Store.set(`stars/${me}/${id}`, true); confetti(80);
+  setTimeout(() => { const n = myStars();
+    openModal(`<h2>${had ? '¡Bien jugado!' : '⭐ ¡Estrella conseguida!'}</h2><div class="stars">${'⭐'.repeat(n)}${'☆'.repeat(Math.max(0, ESTRELLAS_PARA_CARTA - n))}</div>
+      <p style="text-align:center">${n >= ESTRELLAS_PARA_CARTA ? '¡La <b>Oficina de Correos</b> ya está abierta! El cartero tiene algo para ti 💌' : `Te falta${ESTRELLAS_PARA_CARTA - n > 1 ? 'n' : ''} ${ESTRELLAS_PARA_CARTA - n} para abrir la Oficina de Correos.`}</p>
+      <div class="mbtns">${n >= ESTRELLAS_PARA_CARTA ? '<button class="btn" id="goLetter">Ir a Correos</button>' : '<button class="btn" data-close>Seguir explorando</button>'}</div>`,
+      c => { const b = c.querySelector('#goLetter'); if (b) b.onclick = () => { closeModal(); openLetter(); }; }); }, 450);
+}
+function gpop(x, y, text, bad){ const p = document.createElement('div'); p.className = 'gpop' + (bad ? ' bad' : ''); p.style.left = x + 'px'; p.style.top = y + 'px'; p.textContent = text; area.appendChild(p); setTimeout(() => p.remove(), 900); }
+
+const GAMES = {
+  michis: {
+    start(done){
+      this.done = done; this.score = 0; this.goal = 12; this.items = []; this.run = true; this.last = performance.now();
+      area.innerHTML = '<p class="ghint">Toca los gatitos antes de que caigan. Los 😻 dorados valen doble. ¡Cuidado con los cubitos 🧊!</p>';
+      this.upd(); this.spawn(); this.timer = setInterval(() => this.spawn(), 720); this.raf = requestAnimationFrame(t => this.tick(t));
+    },
+    upd(){ hud.textContent = `🐱 ${this.score}/${this.goal}`; },
+    spawn(){ if (!this.run) return; const r = Math.random(); const type = r < .08 ? 'gold' : r < .3 ? 'ice' : 'cat';
+      const el = document.createElement('div'); el.className = 'faller'; el.textContent = type === 'gold' ? '😻' : type === 'ice' ? '🧊' : pick(['🐱', '😺', '😸', '🐈', '😽']);
+      const w = area.clientWidth; const it = { el, type, x: 10 + Math.random() * (w - 80), y: -70, vy: 110 + Math.random() * 80 + this.score * 9, wob: Math.random() * 6 };
+      el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); this.hit(it); }); area.appendChild(el); this.items.push(it); },
+    tick(t){ if (!this.run) return; const dt = Math.min(.05, (t - this.last) / 1000); this.last = t; const h = area.clientHeight;
+      for (const it of this.items) { if (it.dead) continue; it.y += it.vy * dt; it.wob += dt * 3; it.x2 = it.x + Math.sin(it.wob) * 16;
+        it.el.style.transform = `translate(${it.x2}px,${it.y}px) rotate(${Math.sin(it.wob) * 12}deg)`; if (it.y > h + 10) { it.dead = true; it.el.remove(); } }
+      this.items = this.items.filter(i => !i.dead); this.raf = requestAnimationFrame(t2 => this.tick(t2)); },
+    hit(it){ if (it.dead || !this.run) return; it.dead = true;
+      if (it.type === 'ice') { this.score = Math.max(0, this.score - 1); gpop(it.x2 + 30, it.y, '¡Brrr! −1', true); area.classList.add('shake'); setTimeout(() => area.classList.remove('shake'), 350); }
+      else { this.score += it.type === 'gold' ? 2 : 1; gpop(it.x2 + 30, it.y, it.type === 'gold' ? '¡+2 miau!' : pick(['¡Miau!', '¡Atrapado!', '¡Prrr!', '¡Bien!'])); if (navigator.vibrate) navigator.vibrate(25); }
+      it.el.style.transition = 'transform .25s, opacity .25s'; it.el.style.opacity = 0; it.el.style.transform += ' scale(1.6)'; setTimeout(() => it.el.remove(), 260);
+      this.upd(); if (this.score >= this.goal) { this.run = false; setTimeout(this.done, 400); } },
+    stop(){ this.run = false; clearInterval(this.timer); cancelAnimationFrame(this.raf); }
+  },
+  memoria: {
+    start(done){
+      const em = ['🐱', '🦙', '🎄', '⛄', '🎁', '🍪']; const deck = shuffle([...em, ...em]); this.moves = 0; this.found = 0; this.open = []; this.lock = false;
+      area.innerHTML = '<p class="ghint">Encuentra las 6 parejas de moldes. Pista: la llamita 🦙 viene de Bolivia.</p><div class="mem"></div>';
+      const grid = area.querySelector('.mem'); hud.textContent = 'Intentos: 0';
+      deck.forEach(e => { const c = document.createElement('div'); c.className = 'card'; c.dataset.e = e; c.innerHTML = `<div class="in"><div class="f front">❄️</div><div class="f back">${e}</div></div>`;
+        c.onclick = () => { if (this.lock || c.classList.contains('flip')) return; c.classList.add('flip'); this.open.push(c);
+          if (this.open.length === 2) { this.moves++; hud.textContent = 'Intentos: ' + this.moves; const [a, b] = this.open;
+            if (a.dataset.e === b.dataset.e) { a.classList.add('ok'); b.classList.add('ok'); this.open = []; this.found++; if (navigator.vibrate) navigator.vibrate(30);
+              if (this.found === 6) setTimeout(done, 700); }
+            else { this.lock = true; setTimeout(() => { a.classList.remove('flip'); b.classList.remove('flip'); this.open = []; this.lock = false; }, 800); } } };
+        grid.appendChild(c); });
+    },
+    stop(){}
+  },
+  lago: {
+    start(done){ this.done = done; this.build(); },
+    build(){
+      this.score = 0; this.goal = 15; this.total = 35; this.left = this.total; this.run = true;
+      area.innerHTML = '<p class="ghint">Toca a los pingüinos 🐧 para saludarlos. A los michis 🐱 no, que solo están cotilleando.</p><div class="tbar"><i></i></div><div class="lake"></div>';
+      const lake = area.querySelector('.lake'); this.holes = [];
+      for (let i = 0; i < 9; i++) { const h = document.createElement('div'); h.className = 'hole'; h.innerHTML = '<span class="crit"></span>';
+        h.addEventListener('pointerdown', e => { e.preventDefault(); this.tap(h); }); lake.appendChild(h); this.holes.push(h); }
+      this.upd(); this.spawnT = setInterval(() => this.spawn(), 620);
+      this.clock = setInterval(() => { this.left -= .1; area.querySelector('.tbar i').style.width = Math.max(0, this.left / this.total * 100) + '%'; if (this.left <= 0) this.lose(); }, 100);
+    },
+    upd(){ hud.textContent = `🐧 ${this.score}/${this.goal}`; },
+    spawn(){ if (!this.run) return; const free = this.holes.filter(h => !h.classList.contains('up')); if (!free.length) return; const h = pick(free);
+      const isCat = Math.random() < .25; h.dataset.t = isCat ? 'cat' : 'peng'; h.querySelector('.crit').textContent = isCat ? pick(['🐱', '😼']) : '🐧'; h.classList.add('up');
+      clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('up'), Math.max(650, 1100 - this.score * 25)); },
+    tap(h){ if (!this.run || !h.classList.contains('up')) return; h.classList.remove('up'); const r = h.getBoundingClientRect(), ar = area.getBoundingClientRect();
+      const x = r.left - ar.left + r.width / 2, y = r.top - ar.top;
+      if (h.dataset.t === 'cat') { this.score = Math.max(0, this.score - 2); gpop(x, y, '¡Al michi no! −2', true); }
+      else { this.score++; gpop(x, y, pick(['¡Hola! 👋', '¡Saludado!', '+1'])); if (navigator.vibrate) navigator.vibrate(20); }
+      this.upd(); if (this.score >= this.goal) { this.stop(); setTimeout(this.done, 400); } },
+    lose(){ this.stop(); const div = document.createElement('div'); div.className = 'retry';
+      div.innerHTML = `<p>¡Se acabó el tiempo! Saludaste a ${this.score} pingüinos.<br>Necesitas ${this.goal}.</p><button class="btn">Otra vez</button>`; area.appendChild(div);
+      div.querySelector('button').onclick = () => this.build(); },
+    stop(){ this.run = false; clearInterval(this.spawnT); clearInterval(this.clock); }
+  }
+};
+
+/* ================= CARTA ================= */
+const VALES = [
+  { e: '📹', t: 'Una videollamada larga, sin mirar la hora (aunque nos separen unas cuantas horas)' },
+  { e: '🇧🇴', t: 'Que me enseñes cosas de Bolivia: palabras, comidas y sitios que tengo que conocer' },
+  { e: '🐈', t: 'Fotos de gatitos ilimitadas, enviadas a cualquier hora' },
+  { e: '🎮', t: 'Jugar juntos a algo online o ver una peli a la vez, cada uno desde su casa' },
+  { e: '🌙', t: 'Que me cuentes qué tal tu día cuando aquí ya sea de noche' },
+];
+const lo = $('#letterOverlay');
+function openLetter(){
+  closeModal();
+  $('#letterWrap').innerHTML = `
+    <div class="letter" id="letter"><div class="stamp">🦙<small>CORREO<br>MEDIO CAMINO</small></div>
+      <h2>Querida ${esc(NOMBRE_ELLA)}:</h2>
+      <p>Te voy a confesar algo: somos amigos, pero si ahora mismo me hicieran un examen sobre ti, creo que sacaría un 4 raspado.</p>
+      <p>Sé que eres de Bolivia, que tienes una hermana pequeña y que los gatitos te pueden (sí, por eso medio pueblo está lleno de michis). Y poco más. Y eso me parece muy poco para alguien que me cae tan bien.</p>
+      <p>Entre que nos separa un océano y que a veces, cuando tú estás empezando la tarde, yo ya me estoy yendo a dormir, no es fácil hablar. Por eso hice este pueblo: está justo a medio camino, para que ninguno de los dos tenga que ir tan lejos.</p>
+      <p>Este año quiero cambiar lo del 4. Quiero que hablemos más, que me cuentes qué te hace reír, cómo es tu día por allí, cómo es Bolivia y cuál es el mejor gato del mundo (spoiler: todos).</p>
+      <p>Y el pueblo no se acaba hoy. El árbol, los adornos y los regalos se quedan guardados, así que puedes volver cuando quieras y dejarme algo. Yo haré lo mismo.</p>
+      <p>Gracias por ser mi amiga aunque todavía nos queden tantas conversaciones pendientes. Que esta Navidad te trate bonito y que comas muchísimo.</p>
+      <p>¡Feliz Navidad! 🎄✨</p>
+      <p class="sign">— ${esc(NOMBRE_EL)}</p>
+    </div>
+    <div class="vales" id="vales"><h3>🎟️ Tus vales de Navidad</h3>
+      <p class="note">Para empezar a conocernos de verdad. Pulsa uno para canjearlo: me llegará un aviso y te escribiré (o escríbeme tú, que también vale).</p>
+      <div class="grid">${VALES.map((v, i) => `<div class="vale" data-k="v${i}"><div class="e">${v.e}</div><b>VALE POR</b><span>${v.t}</span><div class="used"></div></div>`).join('')}</div></div>
+    <p class="end" id="endLine">Te debo muchas conversaciones. Empezamos ya 💛</p>`;
+  lo.classList.remove('hidden'); lo.scrollTop = 0; $('#labels').style.opacity = 0;
+  const ps = lo.querySelectorAll('#letter p'); ps.forEach((p, i) => setTimeout(() => p.classList.add('show'), 700 + i * 950));
+  const t = 700 + ps.length * 950; setTimeout(() => $('#vales').classList.add('show'), t + 200); setTimeout(() => $('#endLine').classList.add('show'), t + 1200);
+  lo.querySelectorAll('.vale').forEach(v => v.onclick = () => {
+    const k = v.dataset.k; const cur = (D.vales || {})[k];
+    if (!cur) { Store.set('vales/' + k, { by: me, ts: Date.now() }); confetti(40); toast(me === 'ella' ? `🎟️ ¡Vale canjeado! ${esc(NOMBRE_EL)} recibirá el aviso` : '🎟️ Vale marcado'); }
+    else if (cur.by === me) { Store.set('vales/' + k, null); toast('Vale devuelto a la cartera'); }
+  });
+  renderVales();
+}
+function renderVales(){ lo.querySelectorAll('.vale').forEach(v => { const cur = (D.vales || {})[v.dataset.k]; v.classList.toggle('isused', !!cur);
+  if (cur) v.querySelector('.used').innerHTML = `✅ Canjeado por ${esc(NAME[cur.by] || '?')}<small>${fmtDate(cur.ts)}${cur.by === me ? ' · toca para deshacer' : ''}</small>`; }); }
+Store.on(() => { if (!lo.classList.contains('hidden')) renderVales(); });
+$('#letterClose').onclick = () => { lo.classList.add('hidden'); $('#labels').style.opacity = 1; };
+
+/* ================= BOTONES ================= */
+$('#bGift').onclick = openNewGift;
+$('#bOrn').onclick = () => treeObj ? openNewOrnament() : toast('🌱 Primero hay que plantar el árbol en la plaza');
+$('#bLetter').onclick = () => { const n = myStars(); if (n >= ESTRELLAS_PARA_CARTA) openLetter(); else openHouse('correos'); };
+$('#bHelp').onclick = () => openHelp(false);
+
+/* ================= BUCLE ================= */
+const tweens = [];
+function tween(dur, fn, done){ tweens.push({ t0: performance.now(), dur, fn, done }); }
+function easeOutBack(t){ const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+const clock = new THREE.Clock();
+function loop(){
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime, now = performance.now();
+  for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i]; const p = Math.min(1, (now - tw.t0) / tw.dur); tw.fn(p); if (p >= 1) { tweens.splice(i, 1); tw.done && tw.done(); } }
+  controls.update();
+  const p = snowGeo.attributes.position.array;
+  for (let i = 0; i < SNOW_N; i++) { p[i * 3 + 1] -= snowSpd[i] * dt * 1.6; p[i * 3] += Math.sin(t + i) * dt * .3; if (p[i * 3 + 1] < -2) p[i * 3 + 1] = 22; }
+  snowGeo.attributes.position.needsUpdate = true;
+  bulbMats.forEach((m, i) => m.emissiveIntensity = .5 + 2.2 * (.5 + .5 * Math.sin(t * 2.4 + i * 1.3)));
+  smokes.forEach(s => { const ph = (t * .35 + s.k / 4) % 1; s.puff.position.y = 4.3 + ph * 2.4; s.puff.position.x = .95 + Math.sin(ph * 4 + s.k) * .2; s.puff.scale.setScalar(.4 + ph * 1.3); s.puff.material.opacity = .5 * (1 - ph); });
+  floes.forEach(f => { f.f.position.y = -2.15 + Math.sin(t * .8 + f.ph) * .05; f.f.rotation.y += dt * .02; });
+  if (treeStar) { treeStar.rotation.y = t * .8; treeLight.intensity = 16 + Math.sin(t * 3) * 3; }
+  if (sprout.parent) { const r = sprout.userData.ring; const s = 1 + (t * .8 % 1) * .6; r.scale.setScalar(s); r.material.opacity = .8 * (1 - (t * .8 % 1)); sprout.children[1].rotation.y = t; }
+  for (const id in giftObjs) { const g = giftObjs[id], gd = (D.gifts || {})[id]; const forMe = gd && gd.from === other && !gd.opened;
+    g.userData.sparkle.material.opacity = forMe ? .55 + Math.sin(t * 4 + hash(id)) * .3 : 0; if (forMe) g.children[0].position.y = Math.abs(Math.sin(t * 3 + hash(id))) * .12; }
+  // gatito
+  const cs = catState;
+  if (cs.pause > 0) { cs.pause -= dt; cat.userData.legs.forEach(l => l.rotation.x = 0); }
+  else { const dx = cs.tx - cat.position.x, dz = cs.tz - cat.position.z, d = Math.hypot(dx, dz);
+    if (d < .15) { cs.pause = 1 + Math.random() * 3; newCatTarget(); }
+    else { const sp = 1.1 * dt; cat.position.x += dx / d * sp; cat.position.z += dz / d * sp; const targetRot = Math.atan2(dx, dz);
+      let dr = targetRot - cat.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); cat.rotation.y += dr * Math.min(1, dt * 6);
+      cat.userData.legs.forEach((l, i) => l.rotation.x = Math.sin(t * 12 + (i % 2 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * .5); } }
+  if (cs.jump > 0) { cs.jump -= dt * 2; cat.position.y = Math.sin((1 - Math.max(0, cs.jump)) * Math.PI) * .7; } else cat.position.y = 0;
+  cat.userData.tail.rotation.z = Math.sin(t * 3) * .4;
+  penguin2.rotation.y = Math.sin(t * .7) * .8;
+  updateLabels();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); fitCamera(); });
+
+/* ================= ARRANQUE ================= */
+Store.on(apply);
+(async () => {
+  loop();
+  await Store.init();
+  setTimeout(() => { $('#loading').classList.add('hidden'); setTimeout(() => $('#loading').remove(), 1000);
+    if (!ls.get('villa_visto_' + me)) { ls.set('villa_visto_' + me, '1'); setTimeout(() => openHelp(true), 500); } }, 400);
+  setTimeout(() => { $('#dragHint').style.opacity = 0; }, 9000);
+})();
+</script>
+</body>
+</html>
